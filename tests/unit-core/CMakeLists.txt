@@ -71,6 +71,7 @@ set(SOURCE_UNIT_TEST_MAIN_MODULES
   test-number-to-string.c
   test-objects-foreach.c
   test-poolman.c
+  test-port-path-base.c
   test-promise-callback.c
   test-promise.c
   test-proxy.c

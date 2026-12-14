@@ -37,9 +37,14 @@ jerry_port_path_free (jerry_char_t *path_p)
 jerry_size_t JERRY_ATTR_WEAK
 jerry_port_path_base (const jerry_char_t *path_p)
 {
-  const jerry_char_t *basename_p = (jerry_char_t *) strrchr ((char *) path_p, '/') + 1;
+  const jerry_char_t *separator_p = (jerry_char_t *) strrchr ((char *) path_p, '/');
 
-  return (jerry_size_t) (basename_p - path_p);
+  if (separator_p == NULL)
+  {
+    return 0;
+  }
+
+  return (jerry_size_t) (separator_p + 1 - path_p);
 } /* jerry_port_path_base */
 
 #endif /* defined(__unix__) || defined(__APPLE__) */

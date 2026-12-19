@@ -24,5 +24,5 @@ victim.fill(0x41414141, {
   }
 });
 for (var i = 0; i < 90; i++) assert(adjacent[i] === 0xBBBB0000 + i);
-assert(victim.length === 4);
-for (var i = 0; i < 4; i++) assert(victim[i] === 0x41414141);
+assert(victim.length === 100);
+for (var i = 0; i < 100; i++) assert(victim[i] === 0x41414141);

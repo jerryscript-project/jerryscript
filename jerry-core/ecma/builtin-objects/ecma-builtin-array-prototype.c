@@ -2176,11 +2176,10 @@ ecma_builtin_array_prototype_fill (ecma_value_t value, /**< value */
   {
     ecma_extended_object_t *ext_obj_p = (ecma_extended_object_t *) obj_p;
 
-    if (ext_obj_p->u.array.length_prop_and_hole_count < ECMA_FAST_ARRAY_HOLE_ONE)
+    /* A valueOf call may have shrunk the array, in which case the generic path below grows it back. */
+    if (ext_obj_p->u.array.length_prop_and_hole_count < ECMA_FAST_ARRAY_HOLE_ONE
+        && final <= ext_obj_p->u.array.length)
     {
-      /* The array may have been shrunk by a valueOf call, so do not write past its current length. */
-      final = JERRY_MIN (final, ext_obj_p->u.array.length);
-
       if (JERRY_UNLIKELY (obj_p->u1.property_list_cp == JMEM_CP_NULL))
       {
         ecma_ref_object (obj_p);

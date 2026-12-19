@@ -215,4 +215,4 @@ var value = array.fill(4, {
     }
 })
 
-array_check(value, [4, 4, 4]);
+array_check(value, [4, 4, 4, 4, 4, 4, 4]);

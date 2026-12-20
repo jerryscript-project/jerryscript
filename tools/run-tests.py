@@ -59,6 +59,8 @@ JERRY_UNITTESTS_OPTIONS = [
             + ['--cmake-param=-DFEATURE_INIT_FINI=ON']),
     Options('unittests-math',
             OPTIONS_COMMON + OPTIONS_UNITTESTS + ['--jerry-math=on']),
+    Options('unittests-gc-mark-limit-0',
+            OPTIONS_COMMON + OPTIONS_UNITTESTS + ['--gc-mark-limit=0']),
 ]
 
 # Test options for jerry-tests

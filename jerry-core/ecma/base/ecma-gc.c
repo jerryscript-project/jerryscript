@@ -2202,6 +2202,9 @@ ecma_gc_run (void)
           marked_anything_during_current_iteration = true;
         }
 #else /* (JERRY_GC_MARK_LIMIT == 0) */
+        /* Expand the object so that its children are marked; otherwise they may be freed while reachable. */
+        obj_iter_p->type_flags_refs &= (ecma_object_descriptor_t) (ECMA_OBJECT_REF_ONE - 1);
+        ecma_gc_mark (obj_iter_p);
         marked_anything_during_current_iteration = true;
 #endif /* (JERRY_GC_MARK_LIMIT != 0) */
       }

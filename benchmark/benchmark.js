@@ -74,8 +74,35 @@ var beginDate = new Date('2015-07-11');
 
 var benchmarkData = {};
 
+// bounded request batch: the amount of work no longer grows without limit
+// as the browser clock advances, and charts render as data arrives.
+var MAX_REQUESTS = 400;        // hard cap on total requests per view
+var MAX_CONCURRENT = 8;        // cap on requests in flight
+var MAX_MISSES = 30;           // stop early after this many consecutive missing dates
+var REQUEST_TIMEOUT = 10000;   // per-request deadline in ms
+var BATCH_DEADLINE = 30000;    // overall deadline for the whole batch in ms
+
 google.load('visualization', '1', {packages: ['corechart', 'line']});
 google.setOnLoadCallback(main);
+
+function scheduleDraw() {
+  if (scheduleDraw.timer) {
+    clearTimeout(scheduleDraw.timer);
+  }
+  scheduleDraw.timer = setTimeout(drawCharts, 250);
+}
+
+function reportPartial() {
+  var status = document.getElementById('status');
+  if (!status) {
+    status = document.createElement('p');
+    status.id = 'status';
+    status.style.fontWeight = 'bold';
+    status.style.color = 'blue';
+    document.body.insertBefore(status, document.body.firstChild);
+  }
+  status.textContent = 'partial results: some benchmark data did not arrive in time';
+}
 
 function main() {
   // get params
@@ -84,24 +111,79 @@ function main() {
 
   isSum = show === 'sum';
 
-  // fetch data via ajax
+  // build the bounded list of dates to fetch
   var today = new Date();
-  for (var d = beginDate; d <= today; d.setDate(d.getDate() + 1)) {
-    var curDate = (new Date(d)).toFormattedString();
-    $.ajax({
+  var dates = [];
+  for (var d = beginDate; d <= today && dates.length < MAX_REQUESTS; d.setDate(d.getDate() + 1)) {
+    dates.push((new Date(d)).toFormattedString());
+  }
+
+  var state = { nextDate: 0, active: 0, misses: 0, finished: false };
+  var batchRequests = [];
+
+  function finish(partial) {
+    if (state.finished) {
+      return;
+    }
+    state.finished = true;
+    clearTimeout(batchDeadline);
+    batchRequests.forEach(function(request) { request.abort(); });
+    if (partial) {
+      reportPartial();
+    }
+    drawCharts();
+  }
+
+  var batchDeadline = setTimeout(function() {
+    finish(true);
+  }, BATCH_DEADLINE);
+
+  function pump() {
+    while (!state.finished && state.active < MAX_CONCURRENT && state.nextDate < dates.length) {
+      fetchDate(dates[state.nextDate++]);
+    }
+    if (!state.finished && state.active === 0 && state.nextDate >= dates.length) {
+      finish(false);
+    }
+  }
+
+  function fetchDate(curDate) {
+    state.active++;
+    var request = $.ajax({
       _date: curDate,
       url: data_src + '/' + curDate + '.json',
       dataType: 'json',
+      timeout: REQUEST_TIMEOUT,
       success: function(data) {
+        state.misses = 0;
         benchmarkData[this._date] = data;
+        scheduleDraw();
       },
       error: function(request, status, error) {
+        state.misses++;
+      },
+      complete: function() {
+        // count each request exactly once, even if abort re-fires complete
+        if (request.handled) {
+          return;
+        }
+        request.handled = true;
+        state.active--;
+        if (state.misses >= MAX_MISSES) {
+          // the dataset ends here; remaining missing dates are skipped
+          finish(false);
+          return;
+        }
+        pump();
       }
     });
+    batchRequests.push(request);
   }
+
+  pump();
 }
 
-$(document).ajaxStop(function () {
+function drawCharts() {
   benchmarks.forEach(function(benchmark) {
   measureTypes.forEach(function(measureType) {
     // transform data for internal use
@@ -235,4 +317,4 @@ $(document).ajaxStop(function () {
     }
   });
   });
-});
+}

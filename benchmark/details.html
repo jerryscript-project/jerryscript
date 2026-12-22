@@ -7,6 +7,13 @@
   <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
   <script type='text/javascript' src="common.js"></script>
   <script type="text/javascript">
+    function renderText(tagName, text) {
+      var element = document.createElement(tagName);
+      element.textContent = text;
+      document.body.appendChild(element);
+      return element;
+    }
+
     $(document).ready(function () {
       var src = getParameterByName('src') || 'data';
       var _date = getParameterByName('date');
@@ -16,18 +23,32 @@
         url: src + '/' + _date + '.json',
         dataType: 'json',
         success: function(data) {
+          // Render selectors as plain text; decoded URL values are never parsed as HTML.
+          renderText('h1', 'benchmark details');
+          renderText('p', _date);
+          renderText('p', engine);
+          renderText('p', benchmark);
+
+          // Validate the requested records before rendering the metric sections.
+          if (!data ||
+              !Object.prototype.hasOwnProperty.call(data, benchmark) ||
+              !data[benchmark] ||
+              !Object.prototype.hasOwnProperty.call(data[benchmark], 'memory') ||
+              !Object.prototype.hasOwnProperty.call(data[benchmark], 'performance') ||
+              !Object.prototype.hasOwnProperty.call(data[benchmark]['memory'], engine) ||
+              !Object.prototype.hasOwnProperty.call(data[benchmark]['performance'], engine)) {
+            renderText('p', 'no record for the requested date, benchmark, and engine combination');
+            return;
+          }
+
           // TODO pretty print? as a table?
-          document.write('<h1>benchmark details</h1>');
-          document.write('<p>' + _date + '</p>');
-          document.write('<p>' + engine + '</p>');
-          document.write('<p>' + benchmark + '</p>');
-          document.write('<h3>memory</h3>');
-          document.write('<pre>' + JSON.stringify(data[benchmark]['memory'][engine], null, 4) + '</pre>');
-          document.write('<h3>performance</h3>');
-          document.write('<pre>' + JSON.stringify(data[benchmark]['performance'][engine], null, 4) + '</pre>');
+          renderText('h3', 'memory');
+          renderText('pre', JSON.stringify(data[benchmark]['memory'][engine], null, 4));
+          renderText('h3', 'performance');
+          renderText('pre', JSON.stringify(data[benchmark]['performance'][engine], null, 4));
         },
         error: function(request, status, error) {
-          document.write('error!');
+          renderText('p', 'error!');
         }
       });
     });

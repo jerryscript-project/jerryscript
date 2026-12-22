@@ -115,8 +115,9 @@ $(document).ajaxStop(function () {
         var maxTest = '';      // default value
         var numTests = 0;
         var benchmark_obj = element[benchmark];
-        if (benchmark_obj) {
-          var record =  benchmark_obj[measureType][engine];
+        var metric_obj = benchmark_obj ? benchmark_obj[measureType] : undefined;
+        if (metric_obj) {
+          var record = metric_obj[engine];
           if (record && Object.keys(record).length > 0) {
             sum = Object.sum(record);
             maxTest = Object.maxKey(record);

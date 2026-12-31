@@ -1719,12 +1719,9 @@ ecma_builtin_typedarray_prototype_slice (ecma_value_t this_arg, /**< this argume
 
     if (JERRY_LIKELY (new_typedarray_info.offset == 0))
     {
-      if (info_p->array_buffer_p == new_typedarray_info.array_buffer_p)
-      {
-        return new_typedarray;
-      }
-
-      memcpy (dst_buffer_p, src_buffer_p, count << info_p->shift);
+      /* The species constructor may return a view on the same buffer,
+       * so the copy must not be skipped and the ranges may overlap. */
+      memmove (dst_buffer_p, src_buffer_p, count << info_p->shift);
     }
     else
     {

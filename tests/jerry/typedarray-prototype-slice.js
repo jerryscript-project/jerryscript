@@ -61,3 +61,13 @@ typedarrays.forEach(function(e){
     assert(e.slice().toString() === "0,1,2,3,4,5");
     assert(e.slice(4).toString() === "4,5");
 });
+
+/* The species constructor may return a view on the same buffer. The
+ * sliced elements still have to be copied into that view. */
+var same_buffer = new ArrayBuffer(6);
+var same_buffer_src = new Uint8Array(same_buffer);
+same_buffer_src.set([0, 1, 2, 3, 4, 5]);
+same_buffer_src.constructor = {
+  [Symbol.species]: function () { return new Uint8Array(same_buffer); }
+};
+assert(same_buffer_src.slice(2).toString() === "2,3,4,5,4,5");

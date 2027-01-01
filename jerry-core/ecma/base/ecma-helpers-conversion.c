@@ -509,16 +509,16 @@ ecma_utf8_string_to_number (const lit_utf8_byte_t *str_p, /**< utf-8 string */
       }
 
       int32_t digit_value = (*str_p++ - LIT_CHAR_0);
-      exponent = exponent * 10 + digit_value;
 
-      if (exponent_sign * exponent > NUMBER_MAX_DECIMAL_EXPONENT)
+      /* Clamp the exponent instead of returning early: whether the result
+       * overflows also depends on the significand (a zero significand stays
+       * zero, and a decimal shift can bring the value back into range), and
+       * trailing characters must still make the result NaN. Both checks
+       * happen below, once the whole string has been scanned. The clamp
+       * only has to stay well clear of the representable range. */
+      if (exponent < 100000)
       {
-        return ecma_number_make_infinity (sign);
-      }
-
-      if (exponent_sign * exponent < NUMBER_MIN_DECIMAL_EXPONENT)
-      {
-        return sign ? -ECMA_NUMBER_ZERO : ECMA_NUMBER_ZERO;
+        exponent = exponent * 10 + digit_value;
       }
     }
 
@@ -531,6 +531,19 @@ ecma_utf8_string_to_number (const lit_utf8_byte_t *str_p, /**< utf-8 string */
   }
 
   if (significand == 0)
+  {
+    return sign ? -ECMA_NUMBER_ZERO : ECMA_NUMBER_ZERO;
+  }
+
+  /* The value is significand * 10^decimal_exponent with a non-zero
+   * significand of at most ECMA_NUMBER_MAX_DIGITS digits, so these bounds
+   * settle the overflow/underflow cases without scaling. */
+  if (decimal_exponent > NUMBER_MAX_DECIMAL_EXPONENT)
+  {
+    return ecma_number_make_infinity (sign);
+  }
+
+  if (decimal_exponent < NUMBER_MIN_DECIMAL_EXPONENT - ECMA_NUMBER_MAX_DIGITS)
   {
     return sign ? -ECMA_NUMBER_ZERO : ECMA_NUMBER_ZERO;
   }
